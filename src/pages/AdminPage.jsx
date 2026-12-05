@@ -731,14 +731,18 @@ export default function AdminPage() {
   // Load products, orders, requests, blog when logged in
   useEffect(() => {
     if (!user || !isFirebaseReady || !db) return
+    const sortBy = (field) => (a, b) => (b[field]?.seconds ?? 0) - (a[field]?.seconds ?? 0)
     const subs = [
-      onSnapshot(query(collection(db, 'products'), orderBy('createdAt', 'desc')),
-        s => setProducts(s.docs.map(d => ({ id: d.id, ...d.data() })))),
-      onSnapshot(query(collection(db, 'orders'), orderBy('createdAt', 'desc')),
+      onSnapshot(collection(db, 'products'), s => {
+        const all = s.docs.map(d => ({ id: d.id, ...d.data() }))
+        all.sort(sortBy('createdAt'))
+        setProducts(all)
+      }),
+      onSnapshot(query(collection(db, 'orders'),          orderBy('createdAt', 'desc')),
         s => setOrders(s.docs.map(d => ({ id: d.id, ...d.data() })))),
       onSnapshot(query(collection(db, 'perfume_requests'), orderBy('createdAt', 'desc')),
         s => setRequests(s.docs.map(d => ({ id: d.id, ...d.data() })))),
-      onSnapshot(query(collection(db, 'blog_posts'), orderBy('createdAt', 'desc')),
+      onSnapshot(query(collection(db, 'blog_posts'),       orderBy('createdAt', 'desc')),
         s => setBlogPosts(s.docs.map(d => ({ id: d.id, ...d.data() })))),
     ]
     return () => subs.forEach(u => u())
