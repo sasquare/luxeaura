@@ -7,6 +7,7 @@ import AboutPage from './pages/AboutPage'
 import ContactPage from './pages/ContactPage'
 import ShippingPage from './pages/ShippingPage'
 import LegalPage from './pages/LegalPage'
+import RequestPage from './pages/RequestPage'
 import './App.css'
 
 function App() {
@@ -23,6 +24,7 @@ function App() {
         <Route path="/returns"     element={<LegalPage />} />
         <Route path="/privacy"     element={<LegalPage />} />
         <Route path="/terms"       element={<LegalPage />} />
+        <Route path="/request"     element={<RequestPage />} />
       </Routes>
     </BrowserRouter>
   )

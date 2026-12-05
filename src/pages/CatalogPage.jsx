@@ -229,29 +229,24 @@ export default function CatalogPage() {
 
       {/* ── THE LUXEAURA EXPERIENCE ─────────────────────────────── */}
       <section style={{ background: '#FFFFFF', borderTop: '1px solid #EAE7E0', borderBottom: '1px solid #EAE7E0' }}>
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-10" style={{ paddingTop: 'clamp(36px,5vw,64px)', paddingBottom: 'clamp(36px,5vw,64px)' }}>
-          <div className="text-center mb-10">
-            <p className="uppercase tracking-widest font-medium mb-2" style={{ fontSize: '10px', color: '#D4AF37', letterSpacing: '0.22em' }}>Why LuxeAura</p>
-            <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 'clamp(20px,2.8vw,26px)', color: '#0B0B0B', fontWeight: 700 }}>
-              The LuxeAura Experience
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6">
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-10" style={{ paddingTop: '20px', paddingBottom: '20px' }}>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
             {EXPERIENCE_PILLARS.map((p, i) => (
-              <div key={i} className="text-center">
+              <div key={i} className="flex items-center gap-3">
                 <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4"
+                  className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center"
                   style={{ background: '#F7F3EA', color: '#0B0B0B' }}
                 >
                   {p.icon}
                 </div>
-                <h3 className="font-semibold mb-2" style={{ fontFamily: "'Playfair Display', serif", fontSize: '16px', color: '#0B0B0B' }}>
-                  {p.title}
-                </h3>
-                <p style={{ fontSize: '13px', color: '#777777', lineHeight: 1.65, maxWidth: '220px', margin: '0 auto' }}>
-                  {p.desc}
-                </p>
+                <div>
+                  <h3 className="font-semibold" style={{ fontFamily: "'Playfair Display', serif", fontSize: '14px', color: '#0B0B0B' }}>
+                    {p.title}
+                  </h3>
+                  <p style={{ fontSize: '12px', color: '#777777', lineHeight: 1.5 }}>
+                    {p.desc}
+                  </p>
+                </div>
               </div>
             ))}
           </div>
@@ -282,62 +277,6 @@ export default function CatalogPage() {
         </section>
       )}
 
-      {/* ── WHOLESALE CTA ───────────────────────────────────────── */}
-      <section style={{ background: '#0B0B0B' }}>
-        <div className="max-w-screen-xl mx-auto px-4 sm:px-8 lg:px-10" style={{ paddingTop: 'clamp(48px,7vw,80px)', paddingBottom: 'clamp(48px,7vw,80px)' }}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-
-            {/* Left: text */}
-            <div>
-              <p className="uppercase tracking-widest font-medium mb-4" style={{ fontSize: '10px', color: '#D4AF37', letterSpacing: '0.22em' }}>
-                Bulk Purchases
-              </p>
-              <h2 className="font-bold leading-tight mb-4" style={{ fontFamily: "'Playfair Display', serif", fontSize: 'clamp(26px,3.5vw,38px)', color: '#FFFFFF' }}>
-                Wholesale Fragrance<br />Enquiries
-              </h2>
-              <p className="mb-8 max-w-md" style={{ fontSize: '15px', color: 'rgba(255,255,255,0.6)', lineHeight: 1.7 }}>
-                Partner with LuxeAura for premium fragrances at competitive wholesale rates. Available for retailers, vendors and bulk buyers across Nigeria.
-              </p>
-              <Link
-                to="/wholesale"
-                className="inline-flex items-center gap-2 font-semibold uppercase tracking-wider transition-all hover:opacity-85"
-                style={{
-                  fontSize: '11px',
-                  height: '44px',
-                  padding: '0 28px',
-                  background: '#D4AF37',
-                  color: '#0B0B0B',
-                  borderRadius: '3px',
-                  letterSpacing: '0.12em',
-                }}
-              >
-                Explore Wholesale
-              </Link>
-            </div>
-
-            {/* Right: decorative */}
-            <div className="hidden lg:flex items-center justify-center">
-              <div className="relative" style={{ width: '300px', height: '300px' }}>
-                <div className="absolute inset-0 rounded-full opacity-5" style={{ border: '1px solid #D4AF37' }} />
-                <div className="absolute inset-6 rounded-full opacity-8" style={{ border: '1px solid #D4AF37' }} />
-                <div className="absolute inset-12 rounded-full opacity-12" style={{ border: '1px solid #D4AF37' }} />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div>
-                    <p style={{ fontFamily: "'Playfair Display', serif", fontSize: '72px', color: 'rgba(212,175,55,0.08)', fontWeight: 700, lineHeight: 1, userSelect: 'none' }}>LA</p>
-                  </div>
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <p style={{ fontSize: '11px', color: 'rgba(212,175,55,0.5)', letterSpacing: '0.3em', textTransform: 'uppercase' }}>LuxeAura</p>
-                    <div className="mt-2 mx-auto" style={{ width: '32px', height: '1px', background: 'rgba(212,175,55,0.3)' }} />
-                    <p className="mt-2" style={{ fontSize: '10px', color: 'rgba(212,175,55,0.3)', letterSpacing: '0.2em', textTransform: 'uppercase' }}>Wholesale</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* ── FULL CATALOG ────────────────────────────────────────── */}
       <div ref={catalogRef} id="catalog" style={{ background: '#FFFFFF' }}>
@@ -438,8 +377,23 @@ export default function CatalogPage() {
                 <WholesaleBanner />
               </div>
 
-              <div className="mt-12">
-                <PerfumeRequestForm />
+              <div className="mt-12 text-center">
+                <p className="text-xs uppercase tracking-widest mb-3" style={{ color: '#D4AF37', letterSpacing: '0.2em' }}>Can't find what you're looking for?</p>
+                <Link
+                  to="/request"
+                  className="inline-flex items-center gap-2 font-semibold transition-all hover:opacity-85"
+                  style={{
+                    height: '48px',
+                    padding: '0 32px',
+                    background: '#0B0B0B',
+                    color: '#D4AF37',
+                    borderRadius: '6px',
+                    fontSize: '13px',
+                    letterSpacing: '0.05em',
+                  }}
+                >
+                  ✦ Request a Fragrance
+                </Link>
               </div>
             </div>
 
