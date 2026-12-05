@@ -1,8 +1,16 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # Force HTTPS
+  # Static files — bypass all rewrites (must come before HTTPS redirect)
+  RewriteRule ^images/       - [L]
+  RewriteRule ^assets/       - [L]
+  RewriteRule ^upload\.php$  - [L]
+  RewriteRule ^webhook\.php$ - [L]
+  RewriteRule ^favicon\.     - [L]
+
+  # Force HTTPS (check X-Forwarded-Proto for reverse-proxy setups)
   RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   # React Router — serve index.html for all routes

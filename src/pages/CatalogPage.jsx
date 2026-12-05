@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { db, isFirebaseReady } from '../firebase'
-import { collection, onSnapshot } from 'firebase/firestore'
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore'
 import { CATEGORIES, OCCASION_CATEGORIES } from '../constants'
 import Navbar from '../components/Navbar'
 import HeroCarousel from '../components/HeroCarousel'
@@ -109,10 +109,9 @@ export default function CatalogPage() {
 
   useEffect(() => {
     if (!isFirebaseReady || !db) { setLoading(false); return }
-    return onSnapshot(collection(db, 'products'), snap => {
-      const all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-      all.sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0))
-      setProducts(all)
+    const q = query(collection(db, 'products'), orderBy('createdAt', 'desc'))
+    return onSnapshot(q, snap => {
+      setProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })))
       setLoading(false)
     })
   }, [])
