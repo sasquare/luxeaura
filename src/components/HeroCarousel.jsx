@@ -1,28 +1,29 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import { db, isFirebaseReady } from '../firebase'
-import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore'
+import { collection, query, orderBy, limit, onSnapshot, where } from 'firebase/firestore'
 
 const FALLBACK_SLIDES = [
   {
     id: 'f1',
-    title: 'Luxury · Quality · Elegance',
-    subtitle: 'Premium fragrances that define who you are',
-    cta: 'Shop Now',
-    bg: 'linear-gradient(135deg, #0B0B0B 0%, #111111 60%, #1a1a00 100%)',
+    title: 'The Art of Fine Fragrance',
+    subtitle: 'Discover exceptional fragrances that leave a lasting impression.',
+    cta: 'Explore Collection', ctaLink: '/#catalog',
+    bg: 'linear-gradient(135deg, #0B0B0B 0%, #1a1200 60%, #2a1a00 100%)',
   },
   {
     id: 'f2',
     title: 'Signature Collections',
-    subtitle: 'Curated blends for every occasion',
-    cta: 'Explore',
-    bg: 'linear-gradient(135deg, #111111 0%, #0B0B0B 50%, #D4AF3722 100%)',
+    subtitle: 'Curated blends for every mood and occasion.',
+    cta: 'Shop Now', ctaLink: '/#catalog',
+    bg: 'linear-gradient(135deg, #0d0d0d 0%, #0a1a10 100%)',
   },
   {
     id: 'f3',
-    title: 'Wholesale & Bulk',
-    subtitle: 'Premium fragrances at scale for retailers',
-    cta: 'Wholesale',
-    bg: 'linear-gradient(135deg, #0F5132 0%, #0B0B0B 60%, #111111 100%)',
+    title: 'Wholesale & Retail',
+    subtitle: 'Premium fragrances at scale — for retailers and bulk buyers.',
+    cta: 'View Wholesale', ctaLink: '/wholesale',
+    bg: 'linear-gradient(135deg, #0B0B0B 0%, #111111 100%)',
   },
 ]
 
@@ -33,17 +34,55 @@ export default function HeroCarousel() {
 
   useEffect(() => {
     if (!isFirebaseReady || !db) return
-    const q = query(
+
+    const heroQ = query(
       collection(db, 'hero_slides'),
       where('active', '==', true),
       orderBy('order', 'asc'),
-      limit(5)
+      limit(6)
     )
-    return onSnapshot(q, snap => {
-      if (!snap.empty) {
-        setSlides(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+
+    const prodQ = query(
+      collection(db, 'products'),
+      orderBy('createdAt', 'desc'),
+      limit(8)
+    )
+
+    let heroSlides = []
+    let prodSlides = []
+
+    const merge = () => {
+      if (heroSlides.length > 0) {
+        setSlides(heroSlides)
+      } else if (prodSlides.length > 0) {
+        setSlides(prodSlides)
+      } else {
+        setSlides(FALLBACK_SLIDES)
       }
+    }
+
+    const unsubHero = onSnapshot(heroQ, snap => {
+      heroSlides = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      merge()
     })
+
+    const unsubProd = onSnapshot(prodQ, snap => {
+      prodSlides = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .filter(p => p.imageUrl)
+        .map(p => ({
+          id: p.id,
+          title: p.name,
+          subtitle: p.scentNotes || p.category || '',
+          price: p.price,
+          cta: 'Order Now',
+          ctaLink: `/product/${p.id}`,
+          imageUrl: p.imageUrl,
+        }))
+      merge()
+    })
+
+    return () => { unsubHero(); unsubProd() }
   }, [])
 
   const advance = useCallback(() => {
@@ -51,100 +90,162 @@ export default function HeroCarousel() {
   }, [slides.length])
 
   useEffect(() => {
-    if (paused) return
-    const t = setTimeout(advance, 5000)
+    if (paused || slides.length <= 1) return
+    const t = setTimeout(advance, 5500)
     return () => clearTimeout(t)
-  }, [paused, current, advance])
+  }, [paused, current, advance, slides.length])
 
-  const go = (idx) => { setCurrent(idx) }
+  const go   = (i) => setCurrent(i)
   const prev = () => setCurrent(c => (c - 1 + slides.length) % slides.length)
   const next = () => setCurrent(c => (c + 1) % slides.length)
 
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={{ height: '480px' }}
+      style={{
+        height: 'clamp(220px, 30vw, 380px)',
+        maxHeight: '420px',
+        borderRadius: '0',
+      }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {slides.map((s, i) => {
-        const isActive = i === current
+      {slides.map((slide, i) => {
+        const active = i === current
         return (
           <div
-            key={s.id}
+            key={slide.id}
             className="absolute inset-0 transition-opacity duration-1000"
-            style={{
-              opacity: isActive ? 1 : 0,
-              zIndex: isActive ? 1 : 0,
-              background: s.imageUrl ? undefined : s.bg,
-            }}
+            style={{ opacity: active ? 1 : 0, zIndex: active ? 1 : 0 }}
           >
-            {s.imageUrl && (
-              <img
-                src={s.imageUrl}
-                alt={s.title || 'LuxeAura'}
-                className="w-full h-full object-cover"
-              />
-            )}
-            {/* Overlay */}
+            {/* Background */}
+            {slide.imageUrl
+              ? (
+                <img
+                  src={slide.imageUrl}
+                  alt={slide.title || 'LuxeAura'}
+                  className="w-full h-full"
+                  style={{ objectFit: 'cover', objectPosition: 'center' }}
+                />
+              )
+              : (
+                <div className="w-full h-full" style={{ background: slide.bg }} />
+              )
+            }
+
+            {/* Gradient overlay — left-side text contrast only */}
             <div
               className="absolute inset-0"
               style={{
-                background: s.imageUrl
-                  ? 'linear-gradient(to bottom, rgba(11,11,11,0.3) 0%, rgba(11,11,11,0.7) 100%)'
-                  : undefined,
+                background: slide.imageUrl
+                  ? 'linear-gradient(to right, rgba(11,11,11,0.78) 0%, rgba(11,11,11,0.4) 50%, rgba(11,11,11,0.05) 100%)'
+                  : 'rgba(0,0,0,0.12)',
               }}
             />
-            {/* Text */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+
+            {/* Text — left-aligned desktop, bottom-left mobile */}
+            <div
+              className="absolute inset-0 flex flex-col justify-end sm:justify-center"
+              style={{ padding: 'clamp(20px, 4vw, 64px)', paddingBottom: 'clamp(28px, 5vw, 48px)' }}
+            >
               <p
-                className="text-sm uppercase tracking-[0.2em] mb-3"
-                style={{ color: '#D4AF37', fontFamily: "'Inter', sans-serif" }}
+                className="uppercase tracking-widest font-medium mb-2"
+                style={{ fontSize: '10px', color: '#D4AF37', letterSpacing: '0.22em' }}
               >
-                LuxeAura Enterprises · Luxury · Quality · Elegance
+                LuxeAura Enterprises
               </p>
-              <h1
-                className="text-4xl sm:text-5xl font-bold text-white mb-4 max-w-2xl"
-                style={{ fontFamily: "'Playfair Display', serif", lineHeight: 1.2 }}
+
+              <h2
+                className="font-bold text-white leading-tight mb-2"
+                style={{
+                  fontFamily: "'Playfair Display', serif",
+                  fontSize: 'clamp(22px, 3.5vw, 42px)',
+                  maxWidth: '520px',
+                  lineHeight: 1.15,
+                }}
               >
-                {s.title}
-              </h1>
-              {s.subtitle && (
-                <p className="text-white/80 text-lg mb-8 max-w-xl">{s.subtitle}</p>
+                {slide.title}
+              </h2>
+
+              {slide.subtitle && (
+                <p
+                  className="mb-4 max-w-sm"
+                  style={{
+                    fontSize: 'clamp(12px, 1.4vw, 15px)',
+                    color: 'rgba(255,255,255,0.72)',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {slide.subtitle.length > 80 ? slide.subtitle.slice(0, 80) + '…' : slide.subtitle}
+                </p>
               )}
-              <a
-                href={s.ctaLink || '#catalog'}
-                className="px-8 py-3 rounded-full font-semibold text-white transition-all hover:scale-105"
-                style={{ background: 'linear-gradient(135deg, #D4AF37, #b8962e)', fontFamily: "'Inter', sans-serif" }}
+
+              {slide.price && (
+                <p
+                  className="font-bold mb-4"
+                  style={{
+                    fontFamily: "'Playfair Display', serif",
+                    fontSize: 'clamp(16px, 2vw, 22px)',
+                    color: '#D4AF37',
+                  }}
+                >
+                  ₦{Number(slide.price).toLocaleString()}
+                </p>
+              )}
+
+              <Link
+                to={slide.ctaLink || '/#catalog'}
+                className="inline-flex items-center uppercase tracking-wider font-semibold transition-all duration-200 hover:opacity-85 self-start"
+                style={{
+                  fontSize: '11px',
+                  height: 'clamp(36px, 5vw, 44px)',
+                  padding: '0 clamp(16px, 2.5vw, 28px)',
+                  background: '#D4AF37',
+                  color: '#0B0B0B',
+                  borderRadius: '3px',
+                  letterSpacing: '0.12em',
+                }}
               >
-                {s.cta || 'Explore Collection'}
-              </a>
+                {slide.cta || 'Explore'}
+              </Link>
             </div>
           </div>
         )
       })}
 
-      {/* Prev / Next arrows */}
+      {/* Arrows */}
       {slides.length > 1 && (
         <>
           <button
             onClick={prev}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110"
-            style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.25)' }}
-            aria-label="Previous"
+            aria-label="Previous slide"
+            className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center transition-all duration-200 hover:scale-110"
+            style={{
+              width: '32px', height: '32px',
+              borderRadius: '50%',
+              background: 'rgba(255,255,255,0.14)',
+              backdropFilter: 'blur(6px)',
+              border: '1px solid rgba(255,255,255,0.18)',
+            }}
           >
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
           <button
             onClick={next}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110"
-            style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.25)' }}
-            aria-label="Next"
+            aria-label="Next slide"
+            className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center transition-all duration-200 hover:scale-110"
+            style={{
+              width: '32px', height: '32px',
+              borderRadius: '50%',
+              background: 'rgba(255,255,255,0.14)',
+              backdropFilter: 'blur(6px)',
+              border: '1px solid rgba(255,255,255,0.18)',
+            }}
           >
-            <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
         </>
@@ -152,18 +253,18 @@ export default function HeroCarousel() {
 
       {/* Dots */}
       {slides.length > 1 && (
-        <div className="absolute bottom-5 left-0 right-0 flex justify-center gap-2 z-10">
+        <div className="absolute bottom-3 right-4 flex gap-1.5 z-10">
           {slides.map((_, i) => (
             <button
               key={i}
               onClick={() => go(i)}
+              aria-label={`Go to slide ${i + 1}`}
               className="rounded-full transition-all duration-300"
               style={{
-                width:  i === current ? '28px' : '8px',
-                height: '8px',
-                background: i === current ? '#D4AF37' : 'rgba(255,255,255,0.5)',
+                width: i === current ? '20px' : '6px',
+                height: '6px',
+                background: i === current ? '#D4AF37' : 'rgba(255,255,255,0.4)',
               }}
-              aria-label={`Slide ${i + 1}`}
             />
           ))}
         </div>
