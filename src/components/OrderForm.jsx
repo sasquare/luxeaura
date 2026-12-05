@@ -1,48 +1,65 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { db, isFirebaseReady } from '../firebase'
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { SIZES, BASE_TYPES, DELIVERY_ZONES, JOY_WHATSAPP } from '../constants'
 import SuccessMessage from './SuccessMessage'
 
 export default function OrderForm({ product }) {
+  // Build selectable sizes from product.sizes (new model) or fall back to global SIZES
+  const selectableSizes = useMemo(() => {
+    if (product?.sizes?.length > 0) {
+      return product.sizes.filter(s => s.price > 0 || s.sizeId || s.id).map(s => ({
+        id:    s.sizeId || s.id || s.label,
+        label: s.label  || s.sizeId || s.id,
+        price: s.price  || null,
+      }))
+    }
+    return SIZES.map(s => ({ id: s, label: s, price: product?.price || null }))
+  }, [product])
+
   const [form, setForm] = useState({
     name: '', phone: '', address: '',
-    size: SIZES[0], base: BASE_TYPES[0],
+    sizeId: selectableSizes[0]?.id || SIZES[0],
+    base: BASE_TYPES[0],
     zone: DELIVERY_ZONES[0].label,
     qty: 1, notes: '',
   })
   const [saving, setSaving] = useState(false)
   const [done, setDone]     = useState(false)
 
-  const zone = DELIVERY_ZONES.find(z => z.label === form.zone) || DELIVERY_ZONES[0]
-  const total = product?.price ? (Number(product.price) * form.qty) + zone.fee : null
+  const zone         = DELIVERY_ZONES.find(z => z.label === form.zone) || DELIVERY_ZONES[0]
+  const selectedSize = selectableSizes.find(s => s.id === form.sizeId) || selectableSizes[0]
+  const unitPrice    = selectedSize?.price || product?.price || null
+  const total        = unitPrice ? (unitPrice * form.qty) + zone.fee : null
 
   const update = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }))
 
   const submit = async (e) => {
     e.preventDefault()
     setSaving(true)
+
     const order = {
       ...form,
-      qty: Number(form.qty),
-      productId: product?.id || null,
-      productName: product?.name || '',
-      productPrice: product?.price || null,
-      deliveryFee: zone.fee,
+      size:         selectedSize?.label || form.sizeId,
+      qty:          Number(form.qty),
+      productId:    product?.id    || null,
+      productName:  product?.name  || '',
+      productPrice: unitPrice,
+      deliveryFee:  zone.fee,
       total,
-      status: 'pending',
-      createdAt: serverTimestamp(),
+      status:       'pending',
+      createdAt:    serverTimestamp(),
     }
 
     if (isFirebaseReady && db) {
       await addDoc(collection(db, 'orders'), order)
     }
 
-    // Redirect to WhatsApp as well
     const txt = encodeURIComponent(
       `*New Order — LuxeAura*\n` +
       `Product: ${product?.name}\n` +
-      `Size: ${form.size} | Base: ${form.base}\n` +
+      `Size: ${selectedSize?.label || form.sizeId} | Base: ${form.base}\n` +
+      (unitPrice ? `Unit Price: ₦${unitPrice.toLocaleString()}\n` : '') +
       `Qty: ${form.qty}\n` +
       `Customer: ${form.name}\n` +
       `Phone: ${form.phone}\n` +
@@ -63,7 +80,7 @@ export default function OrderForm({ product }) {
     />
   )
 
-  const field = 'w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2'
+  const field      = 'w-full border rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2'
   const fieldStyle = { borderColor: '#e2d9c0', color: '#0B0B0B', '--tw-ring-color': '#D4AF37' }
 
   return (
@@ -84,13 +101,19 @@ export default function OrderForm({ product }) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <label className="block text-xs font-medium mb-1" style={{ color: '#0B0B0B' }}>Size</label>
-          <select name="size" value={form.size} onChange={update} className={field} style={fieldStyle}>
-            {SIZES.map(s => <option key={s}>{s}</option>)}
+          <select name="sizeId" value={form.sizeId} onChange={update}
+            className={field} style={fieldStyle}>
+            {selectableSizes.map(s => (
+              <option key={s.id} value={s.id}>
+                {s.label}{s.price ? ` — ₦${Number(s.price).toLocaleString()}` : ''}
+              </option>
+            ))}
           </select>
         </div>
         <div>
           <label className="block text-xs font-medium mb-1" style={{ color: '#0B0B0B' }}>Base</label>
-          <select name="base" value={form.base} onChange={update} className={field} style={fieldStyle}>
+          <select name="base" value={form.base} onChange={update}
+            className={field} style={fieldStyle}>
             {BASE_TYPES.map(b => <option key={b}>{b}</option>)}
           </select>
         </div>
@@ -103,7 +126,8 @@ export default function OrderForm({ product }) {
 
       <div>
         <label className="block text-xs font-medium mb-1" style={{ color: '#0B0B0B' }}>Delivery Zone</label>
-        <select name="zone" value={form.zone} onChange={update} className={field} style={fieldStyle}>
+        <select name="zone" value={form.zone} onChange={update}
+          className={field} style={fieldStyle}>
           {DELIVERY_ZONES.map(z => (
             <option key={z.label} value={z.label}>
               {z.label}{z.fee > 0 ? ` — ₦${z.fee.toLocaleString()}` : ' — Free'}
@@ -125,26 +149,19 @@ export default function OrderForm({ product }) {
       </div>
 
       {total !== null && (
-        <div
-          className="flex justify-between items-center rounded-xl px-4 py-3"
-          style={{ background: '#F0EBE0', border: '1px solid #e2d9c0' }}
-        >
+        <div className="flex justify-between items-center rounded-xl px-4 py-3"
+          style={{ background: '#F0EBE0', border: '1px solid #e2d9c0' }}>
           <span className="text-sm font-medium" style={{ color: '#0B0B0B' }}>Total (incl. delivery)</span>
-          <span
-            className="text-lg font-bold"
-            style={{ fontFamily: "'Playfair Display', serif", color: '#0B0B0B' }}
-          >
+          <span className="text-lg font-bold"
+            style={{ fontFamily: "'Playfair Display', serif", color: '#0B0B0B' }}>
             ₦{total.toLocaleString()}
           </span>
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={saving}
+      <button type="submit" disabled={saving}
         className="w-full py-3 rounded-xl text-white font-semibold text-sm transition-all hover:opacity-90 disabled:opacity-60"
-        style={{ background: 'linear-gradient(135deg, #0B0B0B, #1A1A1A)' }}
-      >
+        style={{ background: 'linear-gradient(135deg, #0B0B0B, #1A1A1A)' }}>
         {saving ? 'Sending…' : 'Place Order via WhatsApp ✦'}
       </button>
     </form>

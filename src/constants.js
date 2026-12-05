@@ -50,13 +50,46 @@ export const WHOLESALE_BULK_SIZES = [
 // Blog
 export const BLOG_MAX_WORDS = 200
 
-// Product longevity options (optional field)
+// Legacy longevity options kept for backward compatibility with old products
 export const LONGEVITY_OPTIONS = [
   { value: '2–3 hrs', label: '2–3 hrs · Light' },
   { value: '4–6 hrs', label: '4–6 hrs · Moderate' },
   { value: '6–8 hrs', label: '6–8 hrs · Long Lasting' },
   { value: '8+ hrs',  label: '8+ hrs · Very Long Lasting' },
 ]
+
+// Default bottle sizes seeded to Firestore on first use
+export const DEFAULT_BOTTLE_SIZES = [
+  { id: '15ml',  label: '15ml',  ml: 15  },
+  { id: '20ml',  label: '20ml',  ml: 20  },
+  { id: '30ml',  label: '30ml',  ml: 30  },
+  { id: '50ml',  label: '50ml',  ml: 50  },
+  { id: '100ml', label: '100ml', ml: 100 },
+  { id: '150ml', label: '150ml', ml: 150 },
+  { id: '200ml', label: '200ml', ml: 200 },
+]
+
+// Default longevity options (hours) seeded to Firestore on first use
+export const DEFAULT_LONGEVITY_HOURS = [2, 4, 6, 8, 12, 24, 48, 72]
+
+// Scent families for product classification
+export const SCENT_FAMILIES = [
+  'Floral', 'Oriental', 'Woody', 'Fresh', 'Fougère',
+  'Chypre', 'Gourmand', 'Aquatic', 'Musk', 'Citrus',
+]
+
+// Format longevity stored as hours (number) into readable label
+export function formatLongevity(value) {
+  if (!value && value !== 0) return ''
+  if (typeof value === 'string') return value  // backward compat
+  const h = Number(value)
+  if (isNaN(h)) return String(value)
+  if (h === 1) return '1 Hour'
+  if (h < 24) return `${h} Hours`
+  const days = h / 24
+  if (Number.isInteger(days)) return `${h} Hours (${days} ${days === 1 ? 'Day' : 'Days'})`
+  return `${h} Hours`
+}
 
 // Shop by Occasion
 export const OCCASIONS = ['Office', 'Date Night', 'Party', 'Business', 'Vacation']

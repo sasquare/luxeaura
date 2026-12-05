@@ -5,6 +5,7 @@ import { doc, getDoc } from 'firebase/firestore'
 import Navbar from '../components/Navbar'
 import OrderForm from '../components/OrderForm'
 import ReviewSection from '../components/ReviewSection'
+import { formatLongevity } from '../constants'
 
 export default function ProductPage() {
   const { id } = useParams()
@@ -100,9 +101,10 @@ export default function ProductPage() {
                   {product.baseType}
                 </span>
               )}
-              {product.longevity && (
-                <span className="px-3 py-1 rounded-full text-xs font-medium" style={{ background: '#F0EBE0', color: '#0B0B0B', border: '1px solid #e2d9c0' }}>
-                  🕐 {product.longevity}
+              {product.longevity !== undefined && product.longevity !== null && product.longevity !== '' && (
+                <span className="px-3 py-1 rounded-full text-xs font-medium"
+                  style={{ background: '#F0EBE0', color: '#0B0B0B', border: '1px solid #e2d9c0' }}>
+                  🕐 {formatLongevity(product.longevity)}
                 </span>
               )}
             </div>
@@ -117,18 +119,44 @@ export default function ProductPage() {
               {product.name}
             </h1>
 
-            {product.price && (
-              <p className="text-2xl font-bold mb-4" style={{ fontFamily: "'Playfair Display', serif", color: '#D4AF37' }}>
+            {/* Price: show per-size breakdown or single price */}
+            {product.sizes?.length > 0 ? (
+              <div className="mb-4">
+                <div className="flex flex-wrap gap-2">
+                  {product.sizes.filter(s => s.price > 0).map(s => (
+                    <div key={s.sizeId || s.id}
+                      className="px-3 py-1.5 rounded-xl text-sm"
+                      style={{ background: '#F0EBE0', border: '1px solid #e2d9c0' }}>
+                      <span className="font-medium" style={{ color: '#0B0B0B' }}>{s.label}</span>
+                      <span className="ml-2 font-bold"
+                        style={{ fontFamily: "'Playfair Display', serif", color: '#D4AF37' }}>
+                        ₦{Number(s.price).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : product.price ? (
+              <p className="text-2xl font-bold mb-4"
+                style={{ fontFamily: "'Playfair Display', serif", color: '#D4AF37' }}>
                 ₦{Number(product.price).toLocaleString()}
               </p>
-            )}
+            ) : null}
 
-            {product.scentNotes && (
+            {/* Scent notes — show top/middle/base if available, else legacy scentNotes */}
+            {(product.topNotes || product.middleNotes || product.baseNotes) ? (
+              <div className="mb-4 space-y-1.5">
+                <p className="text-xs uppercase tracking-wider" style={{ color: '#D4AF37' }}>Scent Notes</p>
+                {product.topNotes    && <p className="text-sm" style={{ color: '#4a4a2a' }}><span className="font-medium">Top:</span> {product.topNotes}</p>}
+                {product.middleNotes && <p className="text-sm" style={{ color: '#4a4a2a' }}><span className="font-medium">Heart:</span> {product.middleNotes}</p>}
+                {product.baseNotes   && <p className="text-sm" style={{ color: '#4a4a2a' }}><span className="font-medium">Base:</span> {product.baseNotes}</p>}
+              </div>
+            ) : product.scentNotes ? (
               <div className="mb-4">
                 <p className="text-xs uppercase tracking-wider mb-1" style={{ color: '#D4AF37' }}>Scent Notes</p>
                 <p className="text-sm" style={{ color: '#4a4a2a' }}>{product.scentNotes}</p>
               </div>
-            )}
+            ) : null}
 
             {product.description && (
               <div className="mb-6">
