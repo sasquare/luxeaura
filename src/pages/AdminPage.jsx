@@ -490,6 +490,7 @@ function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }
           <select
             value=""
             onChange={e => {
+              if (e.target.value === 'custom') { setShowCustomSize(true); return }
               const ml = Number(e.target.value)
               if (!ml) return
               const label = `${ml}ml`
@@ -502,8 +503,27 @@ function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }
             {[5,10,15,20,25,30,35,40,50,60,75,100,125,150,200,250,300,500,750,1000].map(ml => (
               <option key={ml} value={ml}>{ml}ml</option>
             ))}
+            <option value="custom">✎ Enter custom size…</option>
           </select>
         </div>
+
+        {/* Custom size input */}
+        {showCustomSize && (
+          <div className="flex items-center gap-2 mb-3">
+            <input
+              type="text" value={customSizeInput}
+              onChange={e => setCustomSizeInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCustomSize())}
+              className={inp} style={{ ...iSt, flex: 1 }}
+              placeholder="e.g. 45 or 45ml" autoFocus />
+            <button type="button" onClick={addCustomSize}
+              className="px-4 py-2 rounded-xl text-sm font-semibold flex-shrink-0"
+              style={{ background: '#0B0B0B', color: '#D4AF37' }}>Add</button>
+            <button type="button" onClick={() => { setShowCustomSize(false); setCustomSizeInput('') }}
+              className="px-3 py-2 rounded-xl text-sm flex-shrink-0"
+              style={{ background: '#F0EBE0', color: '#7a6a3a' }}>Cancel</button>
+          </div>
+        )}
 
         {/* Selected sizes as removable chips */}
         {form.sizes.length > 0 && (
