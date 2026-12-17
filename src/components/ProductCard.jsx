@@ -97,7 +97,7 @@ export default function ProductCard({ product }) {
             className="mb-2"
             style={{ fontSize: '11px', color: '#777777' }}
           >
-            {sizes.slice(0, 3).join(' · ')}
+            {sizes.slice(0, 3).map(s => typeof s === 'object' ? s.label : s).join(' · ')}
           </p>
         )}
 

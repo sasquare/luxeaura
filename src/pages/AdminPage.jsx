@@ -485,43 +485,41 @@ function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }
 
       {/* Step 6 — Bottle Sizes */}
       <StepCard num="6" title="Available Bottle Sizes">
-        <div className="flex flex-wrap gap-2">
-          {globalSizes.map(gs => (
-            <button key={gs.id} type="button" onClick={() => toggleSize(gs)}
-              className="px-4 py-2 rounded-xl text-sm font-medium transition-all"
-              style={isSelected(gs.id)
-                ? { background: '#0B0B0B', color: '#fff', border: '2px solid #D4AF37' }
-                : { background: '#F0EBE0', color: '#0B0B0B', border: '1px solid #e2d9c0' }
-              }>
-              {gs.label}
-            </button>
-          ))}
-          <button type="button" onClick={() => setShowCustomSize(s => !s)}
-            className="px-4 py-2 rounded-xl text-sm font-medium transition-all"
-            style={showCustomSize
-              ? { background: '#D4AF37', color: '#0B0B0B' }
-              : { background: '#F0EBE0', color: '#0B0B0B', border: '1px solid #e2d9c0' }
-            }>
-            Custom
-          </button>
+        {/* Dropdown picker */}
+        <div className="flex gap-2 mb-3">
+          <select
+            value=""
+            onChange={e => {
+              const ml = Number(e.target.value)
+              if (!ml) return
+              const label = `${ml}ml`
+              const id = label.toLowerCase()
+              if (!isSelected(id)) toggleSize({ id, label, ml })
+            }}
+            className={inp} style={{ ...iSt, flex: 1 }}
+          >
+            <option value="">— Select a size to add —</option>
+            {[5,10,15,20,25,30,35,40,50,60,75,100,125,150,200,250,300,500,750,1000].map(ml => (
+              <option key={ml} value={ml}>{ml}ml</option>
+            ))}
+          </select>
         </div>
-        {showCustomSize && (
-          <div className="flex items-center gap-2 mt-3">
-            <input
-              type="text" value={customSizeInput}
-              onChange={e => setCustomSizeInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCustomSize())}
-              className={inp} style={{ ...iSt, maxWidth: '160px' }}
-              placeholder="e.g. 10ml or 10" autoFocus />
-            <button type="button" onClick={addCustomSize}
-              className="px-4 py-2 rounded-xl text-sm font-semibold flex-shrink-0"
-              style={{ background: '#0B0B0B', color: '#D4AF37' }}>
-              Add
-            </button>
+
+        {/* Selected sizes as removable chips */}
+        {form.sizes.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {form.sizes.map(s => (
+              <span key={s.sizeId} className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium"
+                style={{ background: '#0B0B0B', color: '#D4AF37', border: '1px solid #D4AF37' }}>
+                {s.label}
+                <button type="button" onClick={() => toggleSize({ id: s.sizeId, label: s.label, ml: s.ml })}
+                  style={{ color: '#D4AF37', lineHeight: 1 }}>✕</button>
+              </span>
+            ))}
           </div>
         )}
         {form.sizes.length === 0 && (
-          <p className="text-xs mt-3" style={{ color: '#9a8a60' }}>Select at least one size to set pricing.</p>
+          <p className="text-xs" style={{ color: '#9a8a60' }}>Select at least one size to set pricing.</p>
         )}
       </StepCard>
 
