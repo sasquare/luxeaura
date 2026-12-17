@@ -251,10 +251,12 @@ function emptyForm() {
 // ─── Product Form (10 steps) ──────────────────────────────────────────────────
 
 function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }) {
-  const [form,      setForm]      = useState(initial ? buildForm(initial, globalSizes) : emptyForm())
-  const [saving,    setSaving]    = useState(false)
-  const [uploading, setUploading] = useState(false)
-  const [uploadErr, setUploadErr] = useState('')
+  const [form,          setForm]          = useState(initial ? buildForm(initial, globalSizes) : emptyForm())
+  const [saving,        setSaving]        = useState(false)
+  const [uploading,     setUploading]     = useState(false)
+  const [uploadErr,     setUploadErr]     = useState('')
+  const [customSizeInput, setCustomSizeInput] = useState('')
+  const [showCustomSize,  setShowCustomSize]  = useState(false)
 
   const set = (field, value) => setForm(f => ({ ...f, [field]: value }))
 
@@ -265,6 +267,19 @@ function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }
       if (exists) return { ...f, sizes: f.sizes.filter(s => s.sizeId !== gs.id) }
       return { ...f, sizes: [...f.sizes, { sizeId: gs.id, label: gs.label, ml: gs.ml, price: '', stock: '' }] }
     })
+  }
+
+  const addCustomSize = () => {
+    const raw = customSizeInput.trim()
+    if (!raw) return
+    const derivedMl = raw.replace(/[^\d.]/g, '')
+    if (!derivedMl) return
+    const label = /ml$/i.test(raw) ? raw : `${raw}ml`
+    const id = `custom_${label.toLowerCase()}`
+    const gs = { id, label, ml: Number(derivedMl) }
+    toggleSize(gs)
+    setCustomSizeInput('')
+    setShowCustomSize(false)
   }
 
   // Update price or stock for a selected size
@@ -481,7 +496,30 @@ function ProductForm({ initial, globalSizes, globalLongevity, onSave, onCancel }
               {gs.label}
             </button>
           ))}
+          <button type="button" onClick={() => setShowCustomSize(s => !s)}
+            className="px-4 py-2 rounded-xl text-sm font-medium transition-all"
+            style={showCustomSize
+              ? { background: '#D4AF37', color: '#0B0B0B' }
+              : { background: '#F0EBE0', color: '#0B0B0B', border: '1px solid #e2d9c0' }
+            }>
+            Custom
+          </button>
         </div>
+        {showCustomSize && (
+          <div className="flex items-center gap-2 mt-3">
+            <input
+              type="text" value={customSizeInput}
+              onChange={e => setCustomSizeInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCustomSize())}
+              className={inp} style={{ ...iSt, maxWidth: '160px' }}
+              placeholder="e.g. 10ml or 10" autoFocus />
+            <button type="button" onClick={addCustomSize}
+              className="px-4 py-2 rounded-xl text-sm font-semibold flex-shrink-0"
+              style={{ background: '#0B0B0B', color: '#D4AF37' }}>
+              Add
+            </button>
+          </div>
+        )}
         {form.sizes.length === 0 && (
           <p className="text-xs mt-3" style={{ color: '#9a8a60' }}>Select at least one size to set pricing.</p>
         )}
