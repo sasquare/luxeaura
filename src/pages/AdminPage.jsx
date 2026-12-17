@@ -98,10 +98,14 @@ function BottleSizeManager({ sizes, onSave }) {
   const [saving, setSaving] = useState(false)
 
   const add = () => {
-    const id = label.trim().toLowerCase().replace(/\s+/g, '')
-    if (!id || !ml) return
+    const rawLabel = label.trim()
+    if (!rawLabel) return
+    const derivedMl = ml || rawLabel.replace(/[^\d.]/g, '')
+    if (!derivedMl) return
+    const finalLabel = /ml$/i.test(rawLabel) ? rawLabel : `${rawLabel}ml`
+    const id = finalLabel.toLowerCase().replace(/\s+/g, '')
     if (list.find(s => s.id === id)) return
-    setList(l => [...l, { id, label: label.trim(), ml: Number(ml) }])
+    setList(l => [...l, { id, label: finalLabel, ml: Number(derivedMl) }])
     setLabel(''); setMl('')
   }
 
